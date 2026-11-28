@@ -1,0 +1,6 @@
+{
+  "name": "Календарь сева — Таджикистан",
+  "description": "Интерактивный расчёт оптимальных сроков сева, риска весенних заморозков и дат созревания сельхозкультур в Таджикистане по данным Open-Meteo за 2016–2025 гг.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

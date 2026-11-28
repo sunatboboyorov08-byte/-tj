@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Календарь сева — Таджикистан</title>
+    <meta
+      name="description"
+      content="Интерактивный расчёт рекомендуемого окна сева, риска весенних заморозков и ожидаемого созревания сельхозкультур в Таджикистане на основе метеоданных Open-Meteo (2016–2025)."
+    />
+    <meta property="og:title" content="Календарь сева — Таджикистан" />
+    <meta
+      property="og:description"
+      content="Расчёт сроков сева, заморозков и суммы эффективных температур для регионов Таджикистана."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <!-- Верхняя панель навигации -->
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="#top" class="brand">Календарь сева — Таджикистан</a>
+
+        <nav class="nav-links" aria-label="Разделы страницы">
+          <a href="#map-section">Карта</a>
+          <a href="#results">Результаты</a>
+          <a href="#chart-section">График</a>
+          <a href="#table-section">Таблица</a>
+          <a href="#methodology">Методика</a>
+        </nav>
+
+        <div class="topbar-action">
+          <button
+            type="button"
+            id="header-csv-btn"
+            class="btn btn-primary"
+            disabled
+          >
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Скачать CSV
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="container main-content">
+      <!-- Заголовок страницы -->
+      <section class="intro">
+        <h1>Расчёт сроков сева и созревания культур в Таджикистане</h1>
+        <p>
+          Выберите населённый пункт или произвольную точку на карте и сельскохозяйственную
+          культуру — приложение рассчитает рекомендуемое окно сева, риск весенних заморозков и
+          ожидаемую дату созревания на основе архива температур за 2016–2025 годы.
+        </p>
+      </section>
+
+      <!-- Блок 1: Выбор точки, культуры и карта -->
+      <section id="map-section" class="workspace-grid" aria-label="Выбор точки и культуры">
+        <div class="controls-column">
+          <!-- Выбор населённого пункта -->
+          <div class="panel">
+            <label for="city-select" class="panel-title">Населённый пункт</label>
+            <select id="city-select" class="select-input"></select>
+            <div
+              id="city-buttons"
+              class="city-grid"
+              role="group"
+              aria-label="Быстрый выбор города"
+            ></div>
+          </div>
+
+          <!-- Выбор культуры -->
+          <div class="panel panel-grow">
+            <h2 class="panel-title">Сельскохозяйственная культура</h2>
+            <div
+              id="crop-list"
+              class="crop-list"
+              role="radiogroup"
+              aria-label="Выбор сельскохозяйственной культуры"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Карта Leaflet -->
+        <div class="map-column">
+          <div class="panel map-panel">
+            <div class="map-header">
+              <div>
+                <h2 class="panel-title">Карта выбора точки</h2>
+                <p class="map-subtitle">
+                  Нажмите на карту внутри рамки Таджикистана или выберите город из списка
+                </p>
+              </div>
+              <div id="map-coords-readout" class="mono-readout">38.56° с. ш., 68.79° в. д.</div>
+            </div>
+
+            <div id="out-of-bounds-alert" class="alert-inline hidden" role="alert">
+              <div class="alert-inline-text">
+                <svg class="icon icon-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span class="alert-strong">Выберите точку в Таджикистане</span>
+                <span class="alert-bounds-hint">(границы: 36.6–41.1° с. ш., 67.3–75.2° в. д.)</span>
+              </div>
+              <button
+                type="button"
+                id="dismiss-bounds-btn"
+                class="icon-close-btn"
+                aria-label="Закрыть предупреждение"
+              >
+                ×
+              </button>
+            </div>
+
+            <div class="map-stage">
+              <div id="tajikistan-map" aria-label="Интерактивная карта Таджикистана"></div>
+              <button
+                type="button"
+                id="reset-map-btn"
+                class="map-reset-btn"
+                title="Показать весь Таджикистан"
+              >
+                Весь Таджикистан
+              </button>
+            </div>
+
+            <div class="map-footer">
+              <span>Область расчёта: 36.6–41.1° с. ш., 67.3–75.2° в. д.</span>
+              <span>
+                Выбрано: <strong id="map-selected-label">Душанбе</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Блок 2: Результаты -->
+      <section id="results" class="results-section" aria-live="polite">
+        <div id="context-bar" class="context-bar"></div>
+
+        <!-- Индикатор загрузки -->
+        <div id="loading-view" class="loading-stack">
+          <div class="panel loading-banner">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="loading-text">Загружаем суточные температуры Open-Meteo за 2016–2025 гг.…</span>
+          </div>
+          <div class="kpi-grid" aria-hidden="true">
+            <div class="panel skeleton-card">
+              <div class="skeleton-line w-40"></div>
+              <div class="skeleton-line h-lg w-70"></div>
+              <div class="skeleton-line w-100"></div>
+            </div>
+            <div class="panel skeleton-card">
+              <div class="skeleton-line w-40"></div>
+              <div class="skeleton-line h-lg w-55"></div>
+              <div class="skeleton-line w-100"></div>
+            </div>
+            <div class="panel skeleton-card">
+              <div class="skeleton-line w-40"></div>
+              <div class="skeleton-line h-lg w-60"></div>
+              <div class="skeleton-line w-100"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ошибка загрузки -->
+        <div id="error-view" class="error-box hidden" role="alert">
+          <div class="error-box-body">
+            <svg class="icon icon-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <div>
+              <h2>Ошибка загрузки данных</h2>
+              <p id="error-message-text">Не удалось загрузить погодные данные.</p>
+            </div>
+          </div>
+          <button type="button" id="retry-btn" class="btn btn-danger">Повторить</button>
+        </div>
+
+        <!-- Основные результаты -->
+        <div id="results-content" class="results-stack hidden">
+          <!-- 3 итоговые карточки -->
+          <div class="kpi-grid">
+            <article class="panel kpi-card">
+              <div>
+                <h2 class="kpi-label">Рекомендуемое окно сева</h2>
+                <p id="kpi-window-value" class="kpi-value">—</p>
+              </div>
+              <div id="kpi-window-meta" class="kpi-meta"></div>
+            </article>
+
+            <article class="panel kpi-card">
+              <div>
+                <h2 class="kpi-label">Риск заморозка после сева</h2>
+                <p id="kpi-frost-value" class="kpi-value">—</p>
+              </div>
+              <div id="kpi-frost-meta" class="kpi-meta"></div>
+            </article>
+
+            <article class="panel kpi-card">
+              <div>
+                <h2 class="kpi-label">Ожидаемое созревание</h2>
+                <p id="kpi-maturity-value" class="kpi-value">—</p>
+                <p id="kpi-maturity-sub" class="kpi-sub"></p>
+              </div>
+              <div id="kpi-maturity-meta" class="kpi-meta"></div>
+            </article>
+          </div>
+
+          <!-- График по годам -->
+          <section id="chart-section" class="panel chart-panel" aria-labelledby="chart-heading">
+            <div class="chart-header">
+              <div>
+                <h2 id="chart-heading" class="section-heading">Календарь дат по годам (2016–2025)</h2>
+                <p id="chart-subtitle" class="section-sub"></p>
+              </div>
+              <div class="chart-legend" aria-label="Условные обозначения графика">
+                <span class="legend-item">
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <polygon points="6,1 11,6 6,11 1,6" fill="#0284c7" />
+                  </svg>
+                  Весенний заморозок
+                </span>
+                <span class="legend-item">
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <circle cx="6" cy="6" r="4.5" fill="#15803d" />
+                  </svg>
+                  Дата прогрева
+                </span>
+                <span class="legend-item">
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <rect x="2" y="2" width="8" height="8" rx="1.5" fill="#d97706" />
+                  </svg>
+                  Дата созревания
+                </span>
+                <span class="legend-item">
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <line x1="6" y1="1.5" x2="6" y2="10.5" stroke="#64748b" stroke-width="2" />
+                  </svg>
+                  Осенний заморозок
+                </span>
+                <span id="legend-window-item" class="legend-item">
+                  <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
+                    <rect x="1" y="1" width="12" height="10" fill="rgba(21,128,61,0.14)" stroke="#15803d" stroke-width="1" stroke-dasharray="2 2" />
+                  </svg>
+                  Окно сева
+                </span>
+              </div>
+            </div>
+
+            <div id="chart-readout" class="chart-readout"></div>
+            <div class="chart-scroll">
+              <div id="chart-container"></div>
+            </div>
+          </section>
+
+          <!-- Таблица по годам -->
+          <section id="table-section" class="panel table-panel" aria-labelledby="table-heading">
+            <div class="table-header">
+              <div>
+                <h2 id="table-heading" class="section-heading">Таблица расчёта по годам (2016–2025)</h2>
+                <p id="table-subtitle" class="section-sub"></p>
+              </div>
+              <button type="button" id="table-csv-btn" class="btn btn-secondary">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Скачать CSV
+              </button>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Год</th>
+                    <th scope="col">Последний весенний заморозок</th>
+                    <th scope="col">Дата прогрева</th>
+                    <th scope="col">Дата созревания</th>
+                    <th scope="col">Первый осенний заморозок</th>
+                    <th scope="col" class="col-right">Созрела до заморозка</th>
+                  </tr>
+                </thead>
+                <tbody id="yearly-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Блок 3: Раскрывающиеся разделы -->
+      <section id="methodology" class="disclosures" aria-label="Справочная информация">
+        <details class="panel disclosure">
+          <summary class="disclosure-summary">
+            <span>Как это считается</span>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </summary>
+          <div class="disclosure-body">
+            <p>
+              Расчёт выполняется отдельно для каждого из 10 календарных лет (2016–2025) по суточным
+              значениям максимальной (<span class="mono">Tmax</span>) и минимальной (<span class="mono">Tmin</span>)
+              температуры воздуха на высоте 2 м.
+            </p>
+
+            <div class="methodology-grid">
+              <div>
+                <h3>1. Средняя температура дня</h3>
+                <p>
+                  Для каждого дня рассчитывается средняя температура:
+                  <span class="mono">Tср = (Tmax + Tmin) / 2</span>.
+                </p>
+              </div>
+              <div>
+                <h3>2. Дата прогрева</h3>
+                <p>
+                  Первая дата после 1 февраля, начиная с которой <span class="mono">Tср</span>
+                  держится не ниже порога сева выбранной культуры пять дней подряд.
+                </p>
+              </div>
+              <div>
+                <h3>3. Весенний и осенний заморозки</h3>
+                <p>
+                  Последний весенний заморозок — последний день с <span class="mono">Tmin &lt; 0 °C</span>
+                  в период с 1 января по 30 июня. Первый осенний заморозок — первый день с
+                  <span class="mono">Tmin &lt; 0 °C</span> после 1 июля.
+                </p>
+              </div>
+              <div>
+                <h3>4. Сумма эффективных температур и созревание</h3>
+                <p>
+                  Начиная с даты прогрева ежедневно суммируется
+                  <span class="mono">max(0, Tср − базовая)</span>. Дата созревания — первый день,
+                  когда накопленная сумма достигает значения, необходимого для культуры.
+                </p>
+              </div>
+              <div>
+                <h3>5. Рекомендуемое окно сева и риск заморозка</h3>
+                <p>
+                  Начало окна — более поздняя из двух дат: медиана дат прогрева за 10 лет или дата,
+                  после которой весенний заморозок наблюдался не более чем в 2 годах из 10. Конец
+                  окна — начало плюс 14 дней. Риск заморозка показывает, в скольких годах из 10
+                  последний весенний заморозок произошёл позже начала окна.
+                </p>
+              </div>
+              <div>
+                <h3>6. Оценка обеспеченности теплом</h3>
+                <p>
+                  Для итоговой оценки созревания берётся медиана дат созревания и подсчитывается, в
+                  скольких годах из 10 культура успела созреть раньше первого осеннего заморозка.
+                  Если таких лет меньше 7, выводится предупреждение «Тепла может не хватить».
+                </p>
+              </div>
+            </div>
+
+            <div class="crop-ref-wrapper">
+              <h3>Пороговые значения культур</h3>
+              <div class="table-scroll bordered-table">
+                <table class="data-table compact-table">
+                  <thead>
+                    <tr>
+                      <th>Культура</th>
+                      <th class="col-right">Порог сева, °C</th>
+                      <th class="col-right">Базовая температура, °C</th>
+                      <th class="col-right">Нужная сумма эфф. температур, °C·дн</th>
+                    </tr>
+                  </thead>
+                  <tbody id="crop-reference-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="panel disclosure">
+          <summary class="disclosure-summary">
+            <span>Источники данных</span>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </summary>
+          <div class="disclosure-body sources-list">
+            <div>
+              <a
+                href="https://open-meteo.com/en/docs/historical-weather-api"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="source-link"
+              >
+                Open-Meteo Historical Weather API (ERA5 / реанализ) ↗
+              </a>
+              <p>
+                Суточные минимальные и максимальные температуры воздуха за период с 1 января 2016
+                года по 31 декабря 2025 года в часовом поясе <span class="mono">Asia/Dushanbe</span>.
+                Запросы выполняются напрямую из браузера без API-ключа; полученные ответы кэшируются
+                в <span class="mono">localStorage</span> на 24 часа.
+              </p>
+            </div>
+            <div>
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="source-link"
+              >
+                OpenStreetMap (© OpenStreetMap contributors) ↗
+              </a>
+              <p>Картографические тайлы для выбора географической точки на территории Таджикистана.</p>
+            </div>
+            <div>
+              <a
+                href="https://leafletjs.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="source-link"
+              >
+                Leaflet ↗
+              </a>
+              <p>Библиотека с открытым исходным кодом для отображения интерактивной карты.</p>
+            </div>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <!-- Постоянная учебная заметка -->
+    <footer class="footer">
+      <div class="container">
+        <p>
+          Учебное приложение. Агрономические значения ориентировочные, их должен проверить
+          специалист.
+        </p>
+      </div>
+    </footer>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
